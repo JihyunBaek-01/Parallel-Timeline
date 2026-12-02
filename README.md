@@ -1,4 +1,5 @@
 # Explore by Work — Interactive Timeline
+Live page: https://jihyunbaek-01.github.io/Parallel-Timeline/
 
 A comparative timeline of George Eliot's life events, reading, and letters
 that can be filtered by one of eight major works (Scenes of Clerical Life,
