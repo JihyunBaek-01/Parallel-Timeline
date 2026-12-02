@@ -44,6 +44,11 @@ recomputes from the records.
   original archive link. Life Events records that cite a letter also
   show that letter's title ("Linked letter") next to its archive link.
   Record windows do not show "WHY IT MATCHED" or "WORKS MENTIONED".
+- Record windows can be minimized, restored, closed, sorted, and
+  hidden or shown as a group, and opening an already-open record
+  reuses its window. On desktop a window can be dragged by its
+  heading, or moved with the arrow keys when its heading is focused.
+  Window positions and states are kept for the current session only.
 - One header comment per function; every comment in the code explains
   the code only.
 
@@ -69,12 +74,18 @@ recomputes from the records.
 ## How to run
 
 The page loads its data files with `fetch`, so it must be served over
-HTTP; opening `index.html` as a local file will not load the data.
+HTTP. Do not open `index.html` by double-clicking it: as a local file
+(`file://`) it cannot load its data and renders without styling or
+records.
 
 - GitHub Pages: publish this repository (Settings → Pages → deploy from
   the main branch) and open the Pages address.
-- Locally: run `python3 -m http.server` in this folder and open
-  `http://localhost:8000/`.
+- Locally: run a local server in this folder and open the address it
+  prints — on Windows `py -m http.server 8000`, on macOS or Linux
+  `python3 -m http.server 8000`, then open `http://localhost:8000/`.
+  Keep the terminal running while using the page, stop the server
+  with Ctrl+C, and pick another port (for example 8001) if 8000 is
+  already in use.
 
 For use on a web page, embed `index.html` as an iframe and put the
 explanation text in the page itself, outside the iframe.
@@ -127,24 +138,41 @@ that search inside letter texts run on a server that checks an
 access key and returns only a capped number of matched results,
 so the complete CSV is never sent to the browser. Any public
 deployment of this version should be subject to approval from
-the relevant data owners.
+the relevant data owners. Permission to access source materials
+does not by itself establish permission to redistribute them.
 
 ## Updating the data
 
 The application code does not need to change when the data changes.
 
-1. Put the current source files in `source_data/`: the verified
-   timeline file and baseline records, and the latest cleaned
-   spreadsheets (the chronology with its Complete Letters URI and
-   Title columns, the Cross letters file, and the Stuart letters
-   file). The build script header lists the expected file names.
+1. Put the current source files in `source_data/` under these exact
+   names (the build stops with a file-not-found error otherwise):
+   - `Milestone3_and_4.html` — the verified single-file version
+   - `records_baseline.json` — the verified baseline records
+   - `Chronology_with_URI_and_Title_Final.csv` — the chronology with
+     its Complete Letters URI and Title columns
+   - `CrossLetters_Verified_updated_final_edit_JB_cleaned_again.csv`
+   - `StuartLetters_with_Files.csv`
 2. Run `python3 tools/build_package.py --source-dir source_data --out . --single-file`
 3. The script re-points the letter links, refreshes the Life Events
-   links and linked letter titles from the chronology, recomputes the
-   work counts, and rewrites the data shards and the manifest. If only
+   links and linked letter titles from the chronology, cleans the
+   final record texts (source markup and the boilerplate demo note
+   are removed at this stage, after every update), recomputes the
+   work counts, and rewrites the data file and the manifest. If only
    the data changed, only the files under `data/` differ afterwards.
    The script stops with an error if a verified total (4,403 records,
    961 Complete letter links, the Middlemarch counts) does not match.
+
+### Build notes
+
+The build script reconstructs the page, styles, and script from the
+single-file source in `source_data/` and overwrites `index.html`,
+`assets/app.js`, and `assets/styles.css` in the output folder.
+Changes made directly to those separated files are not carried back
+into the source and are lost on the next build, so generate into a
+separate output folder, review the result, and only then replace
+the live files. Do not mix data files from different builds: the
+manifest must match the data files it lists.
 
 ## Data snapshot and updates
 
@@ -168,6 +196,24 @@ does not contain a complete letters dataset.
   source; it holds metadata only, and the split variant exists
   for deployments where that is not acceptable (see "Data
   protection and distribution" above).
+- Grouped record lists show at most 40 records at a time; zooming
+  in or searching narrows a larger group.
+- External archive links may change or become unavailable over time.
+
+## Possible future work
+
+- Server-side search of letter texts with access control (see
+  `docs/server-integration.md`).
+- A standalone data-preparation pipeline that does not depend on
+  the single-file source.
+- CSS consolidation: the stylesheet carries layered rules from
+  successive designs, and consolidating it needs a full visual
+  check afterwards.
+- Loading-state handling for the work buttons while the data
+  loads, and refreshing the match explanation of already-open
+  record windows when the work selection changes.
+- The baseline validation values in the build script could move
+  into a separate test file when the dataset changes.
 
 ## Verification
 
@@ -192,3 +238,10 @@ over HTTP and driven in a scripted browser test:
 - No record data, archive item links, or `.csv` references appear in
   `index.html` or `assets/app.js`; all record content lives in the
   files under `data/`.
+
+Worth re-checking by hand after any change: search with a matching
+and a non-matching keyword, each collection filter on and off, all
+eight work buttons with the same-period toggle on and off, Reset
+view (the same-period toggle also returns to off), the
+record-window controls, the three themes, keyboard navigation, and
+a narrow mobile-width layout.
