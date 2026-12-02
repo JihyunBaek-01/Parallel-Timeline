@@ -1,0 +1,8 @@
+# Source spreadsheets and the verified single-file template are inputs
+# for tools/build_package.py. They stay in the project file store and
+# are never committed: no source CSV belongs in this repository.
+source_data/
+
+# Local build output: generated packages are reviewed here before
+# anything is replaced, and are not committed.
+build_output/
