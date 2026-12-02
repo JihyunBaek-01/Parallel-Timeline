@@ -271,7 +271,7 @@ $('earlier').onclick=()=>move(-Math.max(1,Math.ceil(span/4)));
 $('later').onclick=()=>move(Math.max(1,Math.ceil(span/4)));
 $('zoomin').onclick=()=>{span=Math.max(1,Math.round(span/2));draw()};
 $('zoomout').onclick=()=>{span=Math.min(MONTHS,span*2);draw()};
-$('reset').onclick=()=>{span=MODE==='A'?144:312;center=372;query='';$('search').value='';activeTopic='';document.querySelectorAll('[data-topic]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.topic==='')));$('topicSummary').textContent=TOPIC_DEFAULT;document.querySelectorAll('[data-filter]').forEach(e=>e.checked=true);draw()};
+$('reset').onclick=()=>{span=MODE==='A'?144:312;center=372;query='';$('search').value='';activeTopic='';samePeriod=false;$('samePeriodToggle').checked=false;document.querySelectorAll('[data-topic]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.topic==='')));$('topicSummary').textContent=TOPIC_DEFAULT;document.querySelectorAll('[data-filter]').forEach(e=>e.checked=true);draw()};
 /* Native horizontal scrollbar: its thumb width reflects the visible period.
    Scroll position represents the start month of the currently rendered range. */
 let syncingTimelineScroll=false;
