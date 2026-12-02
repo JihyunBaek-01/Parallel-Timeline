@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Inputs (all local, none of them committed to the public repository):
+"""Build the restructured GitHub package for the Explore by Work timeline.
+
+Inputs (all local, none of them committed to the public repository):
   source_data/Milestone3_and_4.html   the verified single-file version from Box
   source_data/records_baseline.json   the verified 4,403 baseline records
                                       (row: [type, date, title, description,
@@ -74,6 +76,30 @@ def main():
     # ---------- 1. records: baseline + Dominic updates ----------
     records = json.loads((src / "records_baseline.json").read_text(encoding="utf-8"))
     assert len(records) == 4403, len(records)
+
+    # Text preparation. The page prints titles and descriptions as
+    # plain text, so source markup is removed here: <br /> separates
+    # two entries inside one record and becomes a space, <em> tags are
+    # dropped keeping their text, and &amp; is decoded. Every letter
+    # description also ends with the same note about this demo; the
+    # note is not record content and is removed.
+    demo_tail = (" The letter text is not included in this demo; "
+                 "follow the archive link to read it.")
+
+    def clean_text(s):
+        if not s:
+            return s
+        out = s.replace(demo_tail, "")
+        out = re.sub(r"\s*<br\s*/?>\s*", " ", out)
+        out = re.sub(r"</?em>", "", out)
+        out = out.replace("&amp;", "&")
+        return out.strip() if out != s else s
+
+    demo_removed = sum(1 for a in records if demo_tail in a[3])
+    for a in records:
+        a[2] = clean_text(a[2])
+        a[3] = clean_text(a[3])
+    assert demo_removed == 976, demo_removed
 
     # Letter link map: Cross/Stuart item URI -> Complete item URI.
     complete = {}
@@ -183,6 +209,11 @@ def main():
     # ---------- 4. split the verified single file ----------
     html = (src / "Milestone3_and_4.html").read_text(encoding="utf-8")
     style = html[html.index("<style>") + len("<style>"):html.index("</style>")]
+    # The work-button row carries two class names in the source page;
+    # one of them names this a demo. The other name is kept and the
+    # style rules are moved under it, so no demo label remains.
+    assert style.count(".demo-searches") == 3
+    style = style.replace(".demo-searches", ".topic-searches")
     (out / "assets" / "styles.css").write_text(style.strip() + "\n", encoding="utf-8")
     script = html[html.index("<script>") + len("<script>"):html.index("</script>")]
 
@@ -283,6 +314,9 @@ def main():
     assert index.count("<title>George Eliot Archive — Explore by work</title>") == 1
     index = index.replace("<title>George Eliot Archive — Explore by work</title>",
                           "<title>Explore by Work — Interactive Timeline</title>", 1)
+    assert index.count('class="demo-searches topic-searches"') == 1
+    index = index.replace('class="demo-searches topic-searches"',
+                          'class="topic-searches"', 1)
     old_header = index.split("-->", 1)[0] + "-->"
     new_header = """<!--
 Interactive timeline: Life Events, Reading, and Letters on one timeline,
@@ -312,6 +346,9 @@ python3 -m http.server) and open index.html. See README.md.
     for banned in ["How to use this timeline", "WHY IT MATCHED", "WORKS MENTIONED",
                    "modehint", "Density view"]:
         assert banned not in idx and banned not in app, banned
+    css = (out / "assets" / "styles.css").read_text(encoding="utf-8")
+    assert "demo" not in idx.lower() and "demo" not in app.lower() \
+        and "demo" not in css.lower(), "demo label left in page, script, or styles"
     total = sum(len(json.loads((out / p).read_text(encoding="utf-8")))
                 for p in shard_paths)
     assert total == 4403, total
@@ -323,8 +360,14 @@ python3 -m http.server) and open index.html. See README.md.
                if a[4] in set(complete.values()))
     assert comp == 961, comp
     assert sum(1 for a in letters if "/files/" in a[4]) == 1
-    for a in letters:  # no letter text in any shard
-        assert "The letter text is not included" in a[3], a[2]
+    for a in letters:  # letter descriptions are address + source only
+        assert "this demo" not in a[3], a[2]
+        assert a[3].startswith(("Letter to ", "Letter. Source:")), a[3]
+    for p in shard_paths:  # no source markup left in titles/descriptions
+        for a in json.loads((out / p).read_text(encoding="utf-8")):
+            assert "<em" not in a[2] and "<br" not in a[2], a[2]
+            assert "<em" not in a[3] and "<br" not in a[3], a[2]
+            assert "&amp;" not in a[3], a[2]
     print(f"verified: {total} records in {len(shard_paths)} shards, "
           f"{comp} Complete letter links, no data in HTML/JS")
 
