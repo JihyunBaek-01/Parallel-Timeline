@@ -77,30 +77,6 @@ def main():
     records = json.loads((src / "records_baseline.json").read_text(encoding="utf-8"))
     assert len(records) == 4403, len(records)
 
-    # Text preparation. The page prints titles and descriptions as
-    # plain text, so source markup is removed here: <br /> separates
-    # two entries inside one record and becomes a space, <em> tags are
-    # dropped keeping their text, and &amp; is decoded. Every letter
-    # description also ends with the same note about this demo; the
-    # note is not record content and is removed.
-    demo_tail = (" The letter text is not included in this demo; "
-                 "follow the archive link to read it.")
-
-    def clean_text(s):
-        if not s:
-            return s
-        out = s.replace(demo_tail, "")
-        out = re.sub(r"\s*<br\s*/?>\s*", " ", out)
-        out = re.sub(r"</?em>", "", out)
-        out = out.replace("&amp;", "&")
-        return out.strip() if out != s else s
-
-    demo_removed = sum(1 for a in records if demo_tail in a[3])
-    for a in records:
-        a[2] = clean_text(a[2])
-        a[3] = clean_text(a[3])
-    assert demo_removed == 976, demo_removed
-
     # Letter link map: Cross/Stuart item URI -> Complete item URI.
     complete = {}
     with open(src / "CrossLetters_Verified_updated_final_edit_JB_cleaned_again.csv",
@@ -165,6 +141,32 @@ def main():
     print(f"letters: {repointed} re-pointed to Complete, {kept} kept, 1 scan-PDF fix")
     print(f"life events with a Complete Letters link: {life_linked}")
 
+    # Text preparation, applied to the final records after every
+    # update above, so no later step can reintroduce unprepared text.
+    # The page prints titles and descriptions as plain text, so source
+    # markup is removed: <br /> separates two entries inside one
+    # record and becomes a space, <em> tags are dropped keeping their
+    # text, and &amp; is decoded. Every letter description also ends
+    # with the same note about this demo; the note is not record
+    # content and is removed.
+    demo_tail = (" The letter text is not included in this demo; "
+                 "follow the archive link to read it.")
+
+    def clean_text(s):
+        if not s:
+            return s
+        out = s.replace(demo_tail, "")
+        out = re.sub(r"\s*<br\s*/?>\s*", " ", out)
+        out = re.sub(r"</?em>", "", out)
+        out = out.replace("&amp;", "&")
+        return out.strip() if out != s else s
+
+    demo_removed = sum(1 for a in records if demo_tail in a[3])
+    for a in records:
+        a[2] = clean_text(a[2])
+        a[3] = clean_text(a[3])
+    assert demo_removed == 976, demo_removed
+
     # ---------- 2. counts recomputed from the final records ----------
     topic_counts = {w: [0, 0, 0] for w in WORKS}
     same_counts = {w: [0, 0, 0] for w in WORKS}
@@ -180,12 +182,12 @@ def main():
     mid = topic_counts["Middlemarch"]
     assert mid == [97, 5, 58], mid  # verified Nov 6 numbers must survive
 
-    # ---------- 3. shards: one file per collection per decade ----------
+    # ---------- 3. shards: one file per collection per five-year period ----------
     names = {0: "life", 1: "reading", 2: "letters"}
     shards = defaultdict(list)
     for a in records:
-        decade = int(a[1][:4]) // 5 * 5
-        shards[(names[a[0]], decade)].append(a)
+        period_start = int(a[1][:4]) // 5 * 5
+        shards[(names[a[0]], period_start)].append(a)
     shard_paths = []
     if args.single_file:
         p = out / "data" / "records.json"
@@ -193,11 +195,11 @@ def main():
                      encoding="utf-8")
         shard_paths.append("data/records.json")
     else:
-        for (coll, decade), rows in sorted(shards.items()):
-            p = out / "data" / f"{coll}-{decade}.json"
+        for (coll, period_start), rows in sorted(shards.items()):
+            p = out / "data" / f"{coll}-{period_start}.json"
             p.write_text(json.dumps(rows, ensure_ascii=False, separators=(",", ":")),
                          encoding="utf-8")
-            shard_paths.append(f"data/{coll}-{decade}.json")
+            shard_paths.append(f"data/{coll}-{period_start}.json")
     manifest = {"shards": shard_paths, "topicCounts": topic_counts,
                 "samePeriodCounts": same_counts,
                 "totals": {"life": 2506, "reading": 921, "letters": 976}}
@@ -270,6 +272,12 @@ def main():
         '"Silas Marner":510,"Romola":528,"Felix Holt":570,"Middlemarch":636,'
         '"Daniel Deronda":690')
     rep("// Month index (0 = Nov 1819)", "// Month index (0 = Jan 1819)")
+
+    # Reset view restores the full initial state, including the
+    # same-period toggle, which the original handler left untouched.
+    rep("activeTopic='';document.querySelectorAll('[data-topic]')",
+        "activeTopic='';samePeriod=false;$('samePeriodToggle').checked=false;"
+        "document.querySelectorAll('[data-topic]')")
 
     # The records mapping gains the letterTitle field.
     loader = (
