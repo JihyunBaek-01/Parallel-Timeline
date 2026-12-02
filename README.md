@@ -1,5 +1,6 @@
 # Explore by Work — Interactive Timeline
-Live page: https://jihyunbaek-01.github.io/Parallel-Timeline/
+
+**Live page:** https://jihyunbaek-01.github.io/Parallel-Timeline/
 
 A comparative timeline of George Eliot's life events, reading, and letters
 that can be filtered by one of eight major works (Scenes of Clerical Life,
@@ -102,22 +103,31 @@ explanation text in the page itself, outside the iframe.
   each work's title and its component story titles; a mention is a
   computational match, not proof that a record is about the work.
 
-### Why no letter text is included
+### Data protection and distribution
 
-The Complete Letters texts remain under copyright, so the letters
-collection must not be downloadable as a whole, on GitHub or anywhere
-else. This repository therefore contains no letter text and no letters
-dataset file at all — only the per-letter metadata listed above, with
-one archive link per letter. On the archive's own site, features that
-search inside letter texts run on a server that checks an access key
-and returns only a capped number of matched results, so the complete
-CSV is never sent to the browser. A static site cannot run that
-server check; the equivalent protection here is that the protected
-material is simply absent. This variant keeps every record's metadata
-in one data file for ease of handover; where a public static page
-must not offer the records as a single download, the split variant
-of this package (one small file per collection per five-year period)
-is the one to publish.
+The distributed letter records contain metadata and individual
+source links rather than full letter transcriptions. The Complete
+Letters texts remain under copyright, so this repository contains
+no letter text and no letters dataset file at all, and the
+original source CSV files are excluded from the repository.
+
+This variant keeps all record metadata in one data file for ease
+of handover. That arrangement is not an access-control mechanism:
+a static page must send the records it displays to the browser,
+so all client-side data remains accessible to users through
+their browsers, and this variant's single file can be downloaded
+as one file. Where a public static page must not offer the
+records as a single download, the split variant of this package
+(one small file per collection per five-year period, with no
+single file holding a whole collection) is the one to publish.
+
+Full-text letter search and restricted data access would require
+a server-side implementation. On the archive's own site, features
+that search inside letter texts run on a server that checks an
+access key and returns only a capped number of matched results,
+so the complete CSV is never sent to the browser. Any public
+deployment of this version should be subject to approval from
+the relevant data owners.
 
 ## Updating the data
 
@@ -154,10 +164,10 @@ does not contain a complete letters dataset.
   They are included in this version as computed, and are recorded
   here as a known limitation.
 - A static page must receive the records it displays, so this
-  variant's data file can be downloaded from the page source. It
-  contains record metadata only — no letter text and no source CSV —
-  and the split variant exists for public deployments where a single
-  downloadable data file is not acceptable.
+  variant's single data file can be downloaded from the page
+  source; it holds metadata only, and the split variant exists
+  for deployments where that is not acceptable (see "Data
+  protection and distribution" above).
 
 ## Verification
 
